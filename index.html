@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="theme-color" content="#1f2a37"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Logistik"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
+<title>Demontage-Logistik Pro - V6.1</title>
+<style>
+    :root {
+        --bg-color: #f5f7fb; --card-bg: #ffffff; --text-color: #2c3e50; --muted: #6b7a8c;
+        --header-bg: #1f2a37; --header-accent: #0ea5e9;
+        --accent-1: #2563eb; --accent-2: #8b5cf6; --accent-3: #10b981; --accent-4: #64748b;
+        --warning-red: #ef4444; --warning-yellow: #f59e0b; --success-green: #22c55e;
+        --border: #e5e7eb; --shadow: 0 8px 24px rgba(16,24,40,0.08);
+    }
+    .dark {
+        --bg-color: #0f172a; --card-bg: #111827; --text-color: #e5e7eb; --muted: #9ca3af;
+        --header-bg: #0b1220; --header-accent: #38bdf8; --border: #1f2937; --shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    body { margin: 0; font-family: "Segoe UI", sans-serif; background: var(--bg-color); color: var(--text-color); display: flex; flex-direction: column; min-height: 100vh; }
+    header { background: linear-gradient(90deg, var(--header-bg), #0d182a 60%); color: #fff; padding: 16px 24px; display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    
+    .scanbar { display: grid; grid-template-columns: 140px 1fr; gap: 8px; background: rgba(255,255,255,0.06); padding: 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); }
+    main { display: grid; grid-template-columns: 1.4fr 6px 1fr; gap: 0; padding: 0; flex: 1; }
+
+    /* ── BEREICHS-TRENNUNG ── */
+    .zone-divider {
+        background: linear-gradient(180deg, #0b1828 0%, #1e3a5f 40%, #0b1828 100%);
+        width: 6px;
+        position: relative;
+    }
+    .zone-divider::after {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: linear-gradient(180deg, transparent, rgba(14,165,233,0.3) 50%, transparent);
+    }
+
+    .demontage-zone {
+        background: var(--bg-color);
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+    .zone-label {
+        display: flex; align-items: center; gap: 10px;
+        font-size: 0.7rem; font-weight: 800; letter-spacing: 0.12em;
+        text-transform: uppercase; color: var(--muted);
+        padding-bottom: 4px;
+        border-bottom: 2px solid var(--border);
+    }
+    .zone-label .zone-dot {
+        width: 8px; height: 8px; border-radius: 50%;
+    }
+
+    .logistik-zone {
+        background: #f0f4fa;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+    }
+    .dark .logistik-zone { background: #080f1a; }
+
+    .container-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .container-card { background: var(--card-bg); border: 1px solid var(--border); border-top: 8px solid var(--accent-4); border-radius: 14px; padding: 16px; box-shadow: var(--shadow); }
+    #c1 { border-top-color: var(--accent-1); } #c2 { border-top-color: var(--accent-2); } #c3 { border-top-color: var(--accent-3); }
+    
+    .count-display { font-size: 2.1rem; font-weight: 800; margin: 10px 0; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    button { border: none; cursor: pointer; padding: 10px; border-radius: 8px; font-weight: 700; transition: 0.2s; }
+    .btn-primary { background: var(--accent-1); color: white; }
+    .btn-secondary { background: #e67e22; color: white; }
+    .btn-tertiary { background: #64748b; color: white; }
+    .btn-ghost { background: transparent; color: var(--text-color); border: 1px solid var(--border); margin-top: 8px; width: 100%; }
+
+    #logistics-zone { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 16px; box-shadow: var(--shadow); height: fit-content; }
+    .filters { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 10px 0; }
+    
+    .stored-container {
+        background: var(--card-bg);
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        border-left: 7px solid #cbd5e1;
+        margin-bottom: 14px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+        transition: box-shadow 0.2s;
+    }
+    .stored-container:hover { box-shadow: 0 6px 20px rgba(0,0,0,0.12); }
+
+    .sc-header {
+        display: flex; justify-content: space-between; align-items: flex-start;
+        padding: 14px 16px 10px;
+        gap: 8px;
+    }
+    .sc-title { font-weight: 800; font-size: 1.08rem; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .sc-kw {
+        font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em;
+        background: var(--bg-color); border: 1px solid var(--border);
+        padding: 4px 10px; border-radius: 7px; color: var(--muted);
+        white-space: nowrap; flex-shrink: 0;
+    }
+    .sc-kw-wrap {
+        display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; gap: 2px;
+    }
+    .sc-kw-label {
+        font-size: 0.62rem; font-weight: 600; color: var(--muted);
+        letter-spacing: 0.03em; text-align: right; opacity: 0.75;
+    }
+
+    .sc-info-grid {
+        display: grid; grid-template-columns: 1fr 1fr;
+        gap: 6px 16px; padding: 4px 16px 12px;
+    }
+    .sc-info-item {
+        font-size: 0.86rem; color: var(--muted);
+        display: flex; align-items: center; gap: 5px;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .sc-info-item strong { color: var(--text-color); font-weight: 700; font-size: 0.88rem; }
+
+    .sc-timestamps {
+        padding: 7px 16px;
+        border-top: 1px solid var(--border);
+        background: rgba(0,0,0,0.015);
+        display: flex; flex-wrap: wrap; gap: 10px;
+    }
+    .sc-ts { font-size: 0.8rem; font-weight: 600; display: flex; align-items: center; gap: 4px; }
+
+    .sc-actions {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+        gap: 7px;
+        padding: 10px 16px 14px;
+        border-top: 1px solid var(--border);
+    }
+    .sc-btn {
+        padding: 9px 8px; border-radius: 8px; font-size: 0.82rem;
+        font-weight: 700; border: none; cursor: pointer; transition: 0.15s;
+        white-space: nowrap; text-align: center; width: 100%;
+    }
+    .sc-btn:hover { opacity: 0.85; filter: brightness(1.08); }
+    .status-overdue  { border-left-color: var(--warning-red) !important; }
+    .status-overdue .sc-header  { background: rgba(239,68,68,0.04); }
+    .status-current  { border-left-color: var(--warning-yellow) !important; }
+    .status-stored   { border-left-color: #94a3b8 !important; }
+    .status-arrived  { border-left-color: var(--success-green) !important; }
+    .status-arrived .sc-header { background: rgba(34,197,94,0.04); }
+    .status-requested { border-left-color: #f59e0b !important; }
+    .status-requested .sc-header { background: rgba(245,158,11,0.05); }
+    .status-at-ap   { border-left-color: #0ea5e9 !important; }
+    .status-at-ap .sc-header { background: rgba(14,165,233,0.05); }
+
+    .requested-badge {
+        display: inline-flex; align-items: center; gap: 5px;
+        background: linear-gradient(135deg, #d97706, #f59e0b);
+        color: white; font-size: 0.8rem; font-weight: 700;
+        padding: 4px 11px; border-radius: 20px;
+        margin-left: 4px; vertical-align: middle;
+    }
+    .atap-badge {
+        display: inline-flex; align-items: center; gap: 5px;
+        background: linear-gradient(135deg, #0284c7, #0ea5e9);
+        color: white; font-size: 0.8rem; font-weight: 700;
+        padding: 4px 11px; border-radius: 20px;
+        margin-left: 4px; vertical-align: middle;
+    }
+    .ap-time { font-size: 0.8rem; color: #0ea5e9; font-weight: 600; margin-top: 2px; }
+
+    .lagerort-badge {
+        display: inline-flex; align-items: center; gap: 5px;
+        background: linear-gradient(135deg, #16a34a, #22c55e);
+        color: white; font-size: 0.8rem; font-weight: 700;
+        padding: 4px 11px; border-radius: 20px;
+        margin-left: 4px; vertical-align: middle;
+    }
+    .pending-badge {
+        display: inline-flex; align-items: center; gap: 5px;
+        background: linear-gradient(135deg, #f59e0b, #fbbf24);
+        color: white; font-size: 0.8rem; font-weight: 700;
+        padding: 4px 11px; border-radius: 20px;
+        margin-left: 4px; vertical-align: middle;
+    }
+    .btn-confirm {
+        background: linear-gradient(135deg, #16a34a, #22c55e);
+        color: white; padding: 6px; font-size: 0.8rem;
+        box-shadow: 0 2px 8px rgba(34,197,94,0.35);
+        animation: pulse-green 2s infinite;
+    }
+    @keyframes pulse-green {
+        0%,100% { box-shadow: 0 2px 8px rgba(34,197,94,0.35); }
+        50%      { box-shadow: 0 2px 16px rgba(34,197,94,0.65); }
+    }
+    .arrived-time { font-size: 0.75rem; color: var(--success-green); font-weight: 600; }
+
+    .action-links { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 10px; }
+    .btn-ingang { background: #16a34a; color: white; padding: 6px; font-size: 0.8rem; }
+    .btn-edit { background: #0ea5e9; color: white; padding: 6px; font-size: 0.8rem; }
+
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); backdrop-filter: blur(4px); justify-content: center; align-items: center; z-index: 1000; }
+
+    /* ── NEUES VOLL-MODAL DESIGN ── */
+    .modal-voll {
+        background: var(--card-bg);
+        border-radius: 18px;
+        width: 520px;
+        max-width: 94vw;
+        box-shadow: 0 24px 60px rgba(0,0,0,0.25);
+        overflow: hidden;
+    }
+    .modal-voll-header {
+        background: linear-gradient(135deg, #1e3a5f 0%, #0ea5e9 100%);
+        padding: 20px 24px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: white;
+    }
+    .modal-voll-header .modal-icon {
+        width: 44px; height: 44px;
+        background: rgba(255,255,255,0.18);
+        border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.4rem;
+        flex-shrink: 0;
+    }
+    .modal-voll-header h3 { margin: 0; font-size: 1.15rem; }
+    .modal-voll-header p  { margin: 2px 0 0; font-size: 0.8rem; opacity: 0.75; }
+
+    .modal-voll-body { padding: 22px 24px; }
+
+    .field-group {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-bottom: 14px;
+    }
+    .field-group label {
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--muted);
+    }
+    .field-group input, .field-group select {
+        padding: 10px 13px;
+        border-radius: 10px;
+        border: 1.5px solid var(--border);
+        background: var(--bg-color);
+        color: var(--text-color);
+        font-size: 0.95rem;
+        transition: border-color 0.2s;
+        outline: none;
+        width: 100%;
+        box-sizing: border-box;
+    }
+    .field-group input:focus, .field-group select:focus {
+        border-color: #0ea5e9;
+        box-shadow: 0 0 0 3px rgba(14,165,233,0.15);
+    }
+    .field-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .modal-voll-footer {
+        padding: 14px 24px 20px;
+        display: flex;
+        gap: 10px;
+    }
+    .btn-save {
+        flex: 1;
+        background: linear-gradient(135deg, #2563eb, #0ea5e9);
+        color: white;
+        padding: 13px;
+        border-radius: 10px;
+        font-size: 1rem;
+        box-shadow: 0 4px 14px rgba(14,165,233,0.35);
+    }
+    .btn-save:hover { opacity: 0.9; }
+    .btn-cancel-voll {
+        background: var(--bg-color);
+        color: var(--muted);
+        border: 1.5px solid var(--border);
+        padding: 13px 18px;
+        border-radius: 10px;
+    }
+
+    /* Parts Modal (unverändert) */
+    .modal-content { background: var(--card-bg); padding: 20px; border-radius: 14px; width: 500px; max-width: 90%; box-shadow: var(--shadow); }
+    .parts-list { max-height: 280px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; margin: 10px 0; background: rgba(0,0,0,0.02); }
+    .part-item { padding: 12px; border-bottom: 1px solid var(--border); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .part-item:hover { background: rgba(0,0,0,0.05); }
+    .part-item.selected { background: var(--accent-1); color: white; font-weight: bold; }
+    .part-item.selected::after { content: '✓'; }
+
+    .compact .container-card { padding: 10px; min-height: auto; }
+    .compact .count-display { font-size: 1.5rem; margin: 5px 0; }
+
+    /* Detail Modal */
+    .detail-parts-list { max-height: 320px; overflow-y: auto; margin: 12px 0; }
+    .detail-part-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
+    .detail-part-row:last-child { border-bottom: none; }
+    .detail-part-row:nth-child(odd) { background: rgba(0,0,0,0.025); }
+    .part-num { font-size: 0.72rem; font-weight: 800; color: var(--muted); min-width: 22px; }
+
+    /* Lagerort Schnellauswahl */
+    .lagerort-presets { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+    .lagerort-preset-btn {
+        padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600;
+        background: var(--bg-color); border: 1.5px solid var(--border); color: var(--text-color);
+        cursor: pointer; transition: 0.15s;
+    }
+    .lagerort-preset-btn:hover, .lagerort-preset-btn.active {
+        background: #16a34a; color: white; border-color: #16a34a;
+    }
+</style>
+</head>
+<body class="light">
+
+<header>
+    <div class="brand"><div class="dot"></div><strong>Logistik Master</strong> | V6.1</div>
+    <div>
+        KW <span id="current-kw-display">--</span>
+        <button onclick="document.body.classList.toggle('compact')" class="btn-tertiary" style="padding:5px 10px; margin-left:10px;">🔳 Compact</button>
+        <button onclick="toggleTheme()" class="btn-tertiary" style="padding:5px 10px;">🌓 Theme</button>
+    </div>
+</header>
+
+<main>
+    <!-- DEMONTAGE ZONE -->
+    <div class="demontage-zone">
+        <div class="zone-label">
+            <span class="zone-dot" style="background:#2563eb;"></span>
+            Demontage / Produktion
+        </div>
+        <section class="container-grid">
+        <div class="container-card" id="c1">
+            <h3>Box Tableau</h3><div class="count-display" id="count-c1">0</div>
+            <div class="btn-row" style="grid-template-columns:1fr 1fr 1fr 1fr;">
+                <button class="btn-primary" onclick="openPartModal('c1')">+ Teile</button>
+                <button class="btn-secondary" onclick="openVollModal('c1')">Voll</button>
+                <button class="btn-tertiary" onclick="showInhalt('c1')">Inhalt</button>
+                <button style="background:#7c3aed;color:white;font-weight:700;padding:10px;border-radius:8px;" onclick="openDetailModal('c1')">🔍 Detail</button>
+            </div>
+            <button class="btn-ghost" onclick="clearContainer('c1')">Leeren</button>
+        </div>
+        <div class="container-card" id="c2">
+            <h3>KTB_Groß</h3><div class="count-display" id="count-c2">0</div>
+            <div class="btn-row" style="grid-template-columns:1fr 1fr 1fr 1fr;">
+                <button class="btn-primary" onclick="openPartModal('c2')">+ Teile</button>
+                <button class="btn-secondary" onclick="openVollModal('c2')">Voll</button>
+                <button class="btn-tertiary" onclick="showInhalt('c2')">Inhalt</button>
+                <button style="background:#7c3aed;color:white;font-weight:700;padding:10px;border-radius:8px;" onclick="openDetailModal('c2')">🔍 Detail</button>
+            </div>
+            <button class="btn-ghost" onclick="clearContainer('c2')">Leeren</button>
+        </div>
+        <div class="container-card" id="c3">
+            <h3>BWT_Wagen</h3><div class="count-display" id="count-c3">0</div>
+            <div class="btn-row" style="grid-template-columns:1fr 1fr 1fr 1fr;">
+                <button class="btn-primary" onclick="openPartModal('c3')">+ Teile</button>
+                <button class="btn-secondary" onclick="openVollModal('c3')">Voll</button>
+                <button class="btn-tertiary" onclick="showInhalt('c3')">Inhalt</button>
+                <button style="background:#7c3aed;color:white;font-weight:700;padding:10px;border-radius:8px;" onclick="openDetailModal('c3')">🔍 Detail</button>
+            </div>
+            <button class="btn-ghost" onclick="clearContainer('c3')">Leeren</button>
+        </div>
+        <div class="container-card" id="c4">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <h3 id="c4-name" style="margin:0;">Container (unbestimmt)</h3>
+                <button onclick="renameC4()" style="background:none;border:1px solid var(--border);color:var(--muted);padding:4px 8px;border-radius:6px;font-size:0.75rem;cursor:pointer;" title="Umbenennen">✏️</button>
+            </div>
+            <div class="count-display" id="count-c4">0</div>
+            <div class="btn-row" style="grid-template-columns:1fr 1fr 1fr 1fr;">
+                <button class="btn-primary" onclick="openPartModal('c4')">+ Teile</button>
+                <button class="btn-secondary" onclick="openVollModal('c4')">Voll</button>
+                <button class="btn-tertiary" onclick="showInhalt('c4')">Inhalt</button>
+                <button style="background:#7c3aed;color:white;font-weight:700;padding:10px;border-radius:8px;" onclick="openDetailModal('c4')">🔍 Detail</button>
+            </div>
+            <button class="btn-ghost" onclick="clearContainer('c4')">Leeren</button>
+        </div>
+        </section>
+    </div>
+
+    <!-- TRENN-BALKEN -->
+    <div class="zone-divider"></div>
+
+    <!-- LOGISTIK ZONE -->
+    <div class="logistik-zone">
+        <div class="zone-label" style="margin-bottom:16px;">
+            <span class="zone-dot" style="background:#0ea5e9;"></span>
+            Logistik / Lager
+        </div>
+        <section id="logistics-zone">
+        <h3>📦 Logistik-Übersicht</h3>
+        <div class="filters">
+            <input id="fSearch" type="text" placeholder="Suche (Nr, Projekt...)" oninput="renderHistory()" style="grid-column: span 2; padding:8px; border-radius:8px; border:1px solid var(--border);"/>
+            <button onclick="exportToCSV()" class="btn-tertiary" style="background:#16a34a; color:white;">📂 Export</button>
+        </div>
+        <div id="history-list"></div>
+        </section>
+    </div>
+</main>
+
+<!-- TEILE MODAL -->
+<div id="part-modal" class="overlay">
+    <div class="modal-content">
+        <h3>🔧 Teile auswählen</h3>
+        <input type="text" id="partSearch" placeholder="Suchen oder neu..." oninput="filterParts()" style="width:100%; padding:10px; margin-bottom:10px; box-sizing:border-box;"/>
+        <div class="parts-list" id="parts-ui"></div>
+        <div style="margin-top:10px; font-size:0.9rem; color:var(--muted)">
+            Ausgewählt: <span id="selected-count">0</span> Teile
+        </div>
+        <button class="btn-primary" onclick="confirmMultiAdd()" style="width:100%; margin-top:10px;">Ausgewählte Teile einlegen</button>
+        <button class="btn-ghost" onclick="closeModals()">Abbrechen</button>
+    </div>
+</div>
+
+<!-- NEUES VOLLMELDUNG MODAL -->
+<div id="voll-modal" class="overlay">
+    <div class="modal-voll">
+
+        <div class="modal-voll-header">
+            <div class="modal-icon">📦</div>
+            <div>
+                <h3 id="modalTitle">Vollmeldung</h3>
+                <p id="modalSubtitle">Container einchecken & dokumentieren</p>
+            </div>
+        </div>
+
+        <div class="modal-voll-body">
+
+            <div class="field-row-2">
+                <div class="field-group">
+                    <label>📋 Container Nr.</label>
+                    <input type="text" id="vNr" placeholder="z.B. KTB-042"/>
+                </div>
+                <div class="field-group">
+                    <label>📅 Ziel-KW</label>
+                    <input type="number" id="vKW" placeholder="KW"/>
+                </div>
+            </div>
+
+            <div class="field-group">
+                <label>📆 Datum (→ KW berechnen)</label>
+                <input type="date" onchange="document.getElementById('vKW').value = getWeek(new Date(this.value))"/>
+            </div>
+
+            <div class="field-group">
+                <label>🏗️ Projekt</label>
+                <input type="text" id="vProj" placeholder="z.B. Halle 3 Umbau, Kundenauftrag..."/>
+            </div>
+
+            <div class="field-group">
+                <label>🚗 Fahrzeug</label>
+                <input type="text" id="vFahrzeug" placeholder="z.B. VW T5, Sprinter, Stapler..."/>
+            </div>
+
+            <div class="field-group">
+                <label>📍 Zielort</label>
+                <input type="text" id="vZielort" placeholder="z.B. WS 11 Regal, Gewerbestraße 07..."/>
+            </div>
+
+        </div>
+
+        <div class="modal-voll-footer">
+            <button class="btn-cancel-voll" onclick="closeModals()">Abbrechen</button>
+            <button class="btn-save" onclick="saveVoll()">💾 Speichern & Einchecken</button>
+        </div>
+
+    </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div id="detail-modal" class="overlay">
+    <div class="modal-voll" style="max-height:90vh; overflow:hidden; display:flex; flex-direction:column;">
+        <div class="modal-voll-header" style="background: linear-gradient(135deg, #3b0764 0%, #7c3aed 100%); flex-shrink:0;">
+            <div class="modal-icon">🔍</div>
+            <div>
+                <h3 id="detailTitle">Inhalt Detail</h3>
+                <p id="detailSubtitle">Eingecheckte Teile</p>
+            </div>
+        </div>
+        <div class="modal-voll-body" style="overflow-y:auto; flex:1; padding:16px 24px;">
+            <div id="detail-parts-container" class="detail-parts-list"></div>
+        </div>
+        <div class="modal-voll-footer" style="flex-shrink:0;">
+            <button class="btn-save" style="background:#7c3aed;" onclick="closeModals()">✓ Schließen</button>
+        </div>
+    </div>
+</div>
+
+<!-- ANKUNFT / LAGERORT MODAL -->
+<div id="ankunft-modal" class="overlay">
+    <div class="modal-voll">
+        <div class="modal-voll-header" style="background: linear-gradient(135deg, #14532d 0%, #22c55e 100%);">
+            <div class="modal-icon">✅</div>
+            <div>
+                <h3 id="ankunftTitle">Eingang bestätigen</h3>
+                <p id="ankunftSubtitle">Ankunft & Lagerort dokumentieren</p>
+            </div>
+        </div>
+        <div class="modal-voll-body">
+            <div style="background: rgba(34,197,94,0.08); border: 1.5px solid rgba(34,197,94,0.25); border-radius: 10px; padding: 12px; margin-bottom: 16px; font-size: 0.88rem; color: var(--muted);">
+                <strong style="color: var(--text-color);">ℹ️ Hinweis:</strong> Mit dieser Bestätigung wird der Container als <em>eingegangen</em> markiert. Der Lagerort erscheint dann direkt am Eintrag.
+            </div>
+            <div class="field-group">
+                <label>📍 Lagerort zuweisen</label>
+                <div class="lagerort-presets">
+                    <button type="button" class="lagerort-preset-btn" onclick="setLagerortPreset(this, 'WS 11 Regal')">WS 11 Regal</button>
+                    <button type="button" class="lagerort-preset-btn" onclick="setLagerortPreset(this, 'WS 11 Lagerbühne')">WS 11 Lagerbühne</button>
+                    <button type="button" class="lagerort-preset-btn" onclick="setLagerortPreset(this, 'WS 11 Empore')">WS 11 Empore</button>
+                    <button type="button" class="lagerort-preset-btn" onclick="setLagerortPreset(this, 'WS 11_H4')">WS 11_H4</button>
+                    <button type="button" class="lagerort-preset-btn" onclick="setLagerortPreset(this, 'Gewerbestraße 07')">Gewerbestraße 07</button>
+                    <button type="button" class="lagerort-preset-btn" onclick="setLagerortPreset(this, 'Leipziger Str.')">Leipziger Str.</button>
+                </div>
+                <input type="text" id="aLagerort" placeholder="Oder frei eingeben..." oninput="clearPresetActive()"/>
+            </div>
+            <div class="field-group">
+                <label>💬 Bemerkung (optional)</label>
+                <input type="text" id="aBemerkung" placeholder="z.B. leichte Beschädigung, vollständig..."/>
+            </div>
+        </div>
+        <div class="modal-voll-footer">
+            <button class="btn-cancel-voll" onclick="closeModals()">Abbrechen</button>
+            <button class="btn-save" style="background: linear-gradient(135deg, #16a34a, #22c55e); box-shadow: 0 4px 14px rgba(34,197,94,0.35);" onclick="confirmAnkunft()">✅ Eingang bestätigen</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let history = JSON.parse(localStorage.getItem('log_v60_h')) || [];
+    let contents = JSON.parse(localStorage.getItem('log_v60_c')) || {c1:[],c2:[],c3:[],c4:[]};
+    
+    const defaultParts = [
+        "Stoßstange vorne", "Stoßstange hinten", "Motorhaube", 
+        "Tür vorne links", "Tür vorne rechts", "Tür hinten links", "Tür hinten rechts",
+        "Lenkrad", "Sitze vorne", "Sitzbank hinten", "Scheinwerfer Set", "Heckleuchten Set",
+        "Kleinteile / Schrauben", "Armaturenbrett", "Mittelkonsole"
+    ];
+
+    let activeC = null;
+    let editId = null;
+    let selectedPartsBuffer = new Set();
+
+    function getWeek(d) {
+        d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+        d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+        return Math.ceil((((d - new Date(Date.UTC(d.getUTCFullYear(), 0, 1))) / 86400000) + 1) / 7);
+    }
+    const currentKW = getWeek(new Date());
+    document.getElementById('current-kw-display').innerText = currentKW;
+
+    function toggleTheme() { document.body.classList.toggle('dark'); }
+
+    function updateUI() {
+        ['c1','c2','c3','c4'].forEach(id => {
+            document.getElementById('count-'+id).innerText = contents[id].length;
+        });
+        renderHistory();
+        localStorage.setItem('log_v60_h', JSON.stringify(history));
+        localStorage.setItem('log_v60_c', JSON.stringify(contents));
+    }
+
+    function handleQuickScan() {
+        const inp = document.getElementById('scanInput');
+        if(!inp.value) return;
+        contents[document.getElementById('scanContainerSelect').value].push(inp.value);
+        inp.value = ''; updateUI();
+    }
+
+    /* TEILE-AUSWAHL LOGIK */
+    function openPartModal(c) {
+        activeC = c;
+        selectedPartsBuffer.clear();
+        document.getElementById('partSearch').value = '';
+        document.getElementById('selected-count').innerText = "0";
+        document.getElementById('part-modal').style.display = 'flex';
+        filterParts();
+    }
+
+    function filterParts() {
+        const s = document.getElementById('partSearch').value.toLowerCase();
+        const ui = document.getElementById('parts-ui');
+        ui.innerHTML = '';
+        const filtered = defaultParts.filter(p => p.toLowerCase().includes(s));
+        if(filtered.length === 0 && s.length > 0) {
+            const d = document.createElement('div');
+            d.className = 'part-item';
+            d.innerHTML = `<i>✨ "${s}" neu hinzufügen...</i>`;
+            d.onclick = () => { defaultParts.push(s); filterParts(); };
+            ui.appendChild(d);
+        }
+        filtered.forEach(p => {
+            const d = document.createElement('div');
+            d.className = 'part-item' + (selectedPartsBuffer.has(p) ? ' selected' : '');
+            d.innerText = p;
+            d.onclick = () => {
+                if(selectedPartsBuffer.has(p)) selectedPartsBuffer.delete(p);
+                else selectedPartsBuffer.add(p);
+                d.classList.toggle('selected');
+                document.getElementById('selected-count').innerText = selectedPartsBuffer.size;
+            };
+            ui.appendChild(d);
+        });
+    }
+
+    function confirmMultiAdd() {
+        if(selectedPartsBuffer.size === 0 && document.getElementById('partSearch').value) {
+            contents[activeC].push(document.getElementById('partSearch').value);
+        } else {
+            selectedPartsBuffer.forEach(p => contents[activeC].push(p));
+        }
+        closeModals(); updateUI();
+    }
+
+    /* VOLLMELDUNG & LOGISTIK */
+    function openVollModal(c, id = null) {
+        activeC = c; editId = id;
+        const containerName = document.querySelector(`#${c} h3`).innerText;
+        document.getElementById('modalSubtitle').innerText = containerName;
+
+        if(id) {
+            const entry = history.find(h => h.id === id);
+            document.getElementById('vNr').value       = entry.nr;
+            document.getElementById('vProj').value     = entry.proj;
+            document.getElementById('vFahrzeug').value = entry.fahrzeug || '';
+            document.getElementById('vKW').value       = entry.kw;
+            document.getElementById('vZielort').value  = entry.zielort || '';
+            document.getElementById('modalTitle').innerText = '✏️ Eintrag bearbeiten';
+        } else {
+            document.getElementById('vNr').value       = '';
+            document.getElementById('vProj').value     = '';
+            document.getElementById('vFahrzeug').value = '';
+            document.getElementById('vKW').value       = currentKW + 1;
+            document.getElementById('vZielort').value  = '';
+            document.getElementById('modalTitle').innerText = 'Vollmeldung';
+        }
+        document.getElementById('voll-modal').style.display = 'flex';
+    }
+
+    function saveVoll() {
+        const data = {
+            nr:       document.getElementById('vNr').value || '?',
+            proj:     document.getElementById('vProj').value || '',
+            fahrzeug: document.getElementById('vFahrzeug').value || '',
+            kw:       parseInt(document.getElementById('vKW').value) || currentKW,
+            zielort:  document.getElementById('vZielort').value || ''
+        };
+
+        if(editId) {
+            const idx = history.findIndex(h => h.id === editId);
+            history[idx] = {...history[idx], ...data};
+        } else {
+            history.push({
+                id: Date.now(), type: activeC,
+                name: document.querySelector(`#${activeC} h3`).innerText,
+                ...data, parts: [...contents[activeC]]
+            });
+            contents[activeC] = [];
+        }
+        closeModals(); updateUI();
+    }
+
+    function setZielort(id) {
+        const loc = prompt("Zielort zuweisen:", "WS 11 Regal");
+        if(loc) {
+            const idx = history.findIndex(h => h.id === id);
+            history[idx].zielort = loc;
+            updateUI();
+        }
+    }
+
+    function renderHistory() {
+        const list = document.getElementById('history-list');
+        const search = document.getElementById('fSearch').value.toLowerCase();
+        list.innerHTML = '';
+
+        history.filter(h =>
+            (h.nr||'').toLowerCase().includes(search) ||
+            (h.proj||'').toLowerCase().includes(search) ||
+            (h.fahrzeug||'').toLowerCase().includes(search) ||
+            (h.lagerort||'').toLowerCase().includes(search)
+        ).reverse().forEach(h => {
+            // Status-Kaskade
+            let statusClass = h.kw < currentKW ? 'status-overdue' : (h.kw === currentKW ? 'status-current' : '');
+            if(h.zielort && !h.arrived) statusClass = 'status-stored';
+            if(h.arrived) statusClass = 'status-arrived';
+            if(h.requested && !h.atAP) statusClass = 'status-requested';
+            if(h.atAP) statusClass = 'status-at-ap';
+
+            // Badges
+            let badge = '';
+            if(h.atAP)       badge = `<span class="atap-badge">🔧 Am AP</span>`;
+            else if(h.requested) badge = `<span class="requested-badge">📋 Angefordert</span>`;
+            else if(h.arrived)   badge = `<span class="lagerort-badge">📍 ${h.lagerort}</span>`;
+            else if(h.zielort)   badge = `<span class="pending-badge">🚚 → ${h.zielort}</span>`;
+
+            // Eingang-Button (nur wenn noch nicht eingegangen)
+            let eingangBtn = '';
+            if(!h.arrived) {
+                eingangBtn = `<button class="sc-btn btn-confirm" onclick="openAnkunftModal(${h.id})">✅ Eingang</button>`;
+            } else {
+                eingangBtn = `<button class="sc-btn" style="background:#475569;color:white;" onclick="openAnkunftModal(${h.id})">📍 Lagerort</button>`;
+            }
+
+            // Anforderung-Button (nur nach Eingang)
+            let anforderungBtn = '';
+            if(h.arrived && !h.requested && !h.atAP) {
+                anforderungBtn = `<button class="sc-btn" style="background:linear-gradient(135deg,#d97706,#f59e0b);color:white;" onclick="setAnforderung(${h.id})">📋 Anfordern</button>`;
+            } else if(h.requested && !h.atAP) {
+                anforderungBtn = `<button class="sc-btn" style="background:#92400e;color:white;opacity:0.8;" disabled>📋 Angefordert</button>`;
+            } else if(h.atAP) {
+                anforderungBtn = `<button class="sc-btn" style="background:#0284c7;color:white;opacity:0.7;" disabled>🔧 Am AP</button>`;
+            }
+
+            // AP-Bestätigung Button (nur nach Anforderung)
+            let apBtn = '';
+            if(h.requested && !h.atAP) {
+                apBtn = `<button class="sc-btn" style="background:linear-gradient(135deg,#0284c7,#0ea5e9);color:white;box-shadow:0 2px 8px rgba(14,165,233,0.4);" onclick="setAtAP(${h.id})">🔧 Bestätigen</button>`;
+            }
+
+            const div = document.createElement('div');
+            div.className = `stored-container ${statusClass}`;
+
+            // Info-Grid Felder
+            const infoItems = [
+                h.proj     ? `<div class="sc-info-item">🏗️ <strong>${h.proj}</strong></div>` : '<div class="sc-info-item" style="opacity:0.3;">–</div>',
+                h.fahrzeug ? `<div class="sc-info-item">🚗 <strong>${h.fahrzeug}</strong></div>` : '<div class="sc-info-item" style="opacity:0.3;">–</div>',
+                `<div class="sc-info-item">📦 <strong>${h.parts.length} Teile</strong></div>`,
+                h.lagerort ? `<div class="sc-info-item">📍 <strong>${h.lagerort}</strong></div>` : (h.zielort ? `<div class="sc-info-item">🚚 <strong>${h.zielort}</strong></div>` : '<div class="sc-info-item" style="opacity:0.3;">Kein Lagerort</div>'),
+            ].join('');
+
+            // Zeitstempel
+            let tsHTML = '';
+            if(h.arrived)    tsHTML += `<span class="sc-ts" style="color:var(--success-green)">✅ ${h.arrivedAt}${h.bemerkung ? ' · '+h.bemerkung : ''}</span>`;
+            if(h.requestedAt) tsHTML += `<span class="sc-ts" style="color:#f59e0b">📋 ${h.requestedAt}</span>`;
+            if(h.atAP)        tsHTML += `<span class="sc-ts" style="color:#0ea5e9">🔧 AP: ${h.atAPTime}</span>`;
+
+            div.innerHTML = `
+                <div class="sc-header">
+                    <div class="sc-title">${h.nr} – ${h.name} ${badge}</div>
+                    <div class="sc-kw-wrap">
+                        <span class="sc-kw-label">voraussichtlich benötigt in:</span>
+                        <div class="sc-kw">KW ${h.kw}</div>
+                    </div>
+                </div>
+                <div class="sc-info-grid">${infoItems}</div>
+                ${tsHTML ? `<div class="sc-timestamps">${tsHTML}</div>` : ''}
+                <div class="sc-actions">
+                    ${eingangBtn}
+                    ${anforderungBtn}
+                    ${apBtn}
+                    <button class="sc-btn" style="background:#7c3aed;color:white;" onclick="openDetailModalHistory(${h.id})">🔍 Detail</button>
+                    <button class="sc-btn" style="background:#0ea5e9;color:white;" onclick="openVollModal('${h.type}', ${h.id})">✏️ Edit</button>
+                    <button class="sc-btn" style="background:none;color:var(--warning-red);border:1px solid var(--border);" onclick="deleteH(${h.id})">🗑️</button>
+                </div>
+            `;
+            list.appendChild(div);
+        });
+    }
+
+    function setAnforderung(id) {
+        if(!confirm('Container anfordern?')) return;
+        const idx = history.findIndex(h => h.id === id);
+        history[idx].requested   = true;
+        history[idx].requestedAt = new Date().toLocaleString('de-DE', {day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+        updateUI();
+    }
+
+    function setAtAP(id) {
+        if(!confirm('Bestätigen: Container wurde am Arbeitsplatz bereitgestellt?')) return;
+        const idx = history.findIndex(h => h.id === id);
+        history[idx].atAP     = true;
+        history[idx].atAPTime = new Date().toLocaleString('de-DE', {day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+        updateUI();
+    }
+
+    function deleteH(id) { if(confirm('Eintrag dauerhaft löschen?')) { history = history.filter(h => h.id !== id); updateUI(); } }
+    function closeModals() { document.querySelectorAll('.overlay').forEach(o => o.style.display = 'none'); editId = null; }
+    function showInhalt(c) { alert("Inhalt (" + contents[c].length + " Teile):\n" + (contents[c].join('\n') || "Leer")); }
+    function clearContainer(c) { if(confirm('Container leeren?')) { contents[c] = []; updateUI(); } }
+    
+    function exportToCSV() {
+        let csv = "Container;Nr;Projekt;Fahrzeug;KW;Zielort;Lagerort;Eingang;Angefordert;Am_AP;Bemerkung;Teile_Anzahl\n";
+        history.forEach(h => csv += `${h.name};${h.nr};${h.proj||''};${h.fahrzeug||''};${h.kw};${h.zielort||''};${h.lagerort||''};${h.arrived ? h.arrivedAt : ''};${h.requestedAt||''};${h.atAPTime||''};${h.bemerkung||''};${h.parts.length}\n`);
+        const blob = new Blob([csv], {type: 'text/csv'});
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'Logistik_Export.csv'; a.click();
+    }
+
+    /* DETAIL MODAL */
+    function openDetailModal(c) {
+        const name = document.querySelector(`#${c} h3`).innerText;
+        const parts = contents[c];
+        document.getElementById('detailTitle').innerText = name;
+        document.getElementById('detailSubtitle').innerText = parts.length + ' Teile eingecheckt';
+        const container = document.getElementById('detail-parts-container');
+        container.innerHTML = '';
+        if(parts.length === 0) {
+            container.innerHTML = '<div style="text-align:center; padding:30px; color:var(--muted); font-style:italic;">Dieser Container ist leer.</div>';
+        } else {
+            parts.forEach((p, i) => {
+                const row = document.createElement('div');
+                row.className = 'detail-part-row';
+                row.innerHTML = `<span class="part-num">${i+1}</span><span>📦 ${p}</span>`;
+                container.appendChild(row);
+            });
+        }
+        document.getElementById('detail-modal').style.display = 'flex';
+    }
+
+    function openDetailModalHistory(id) {
+        const entry = history.find(h => h.id === id);
+        document.getElementById('detailTitle').innerText = `${entry.nr} – ${entry.name}`;
+        const infos = [entry.proj && `🏗️ ${entry.proj}`, entry.fahrzeug && `🚗 ${entry.fahrzeug}`, entry.lagerort && `📍 ${entry.lagerort}`].filter(Boolean).join('  |  ');
+        document.getElementById('detailSubtitle').innerText = (infos || '') + `  •  ${entry.parts.length} Teile`;
+        const container = document.getElementById('detail-parts-container');
+        container.innerHTML = '';
+        if(entry.parts.length === 0) {
+            container.innerHTML = '<div style="text-align:center; padding:30px; color:var(--muted); font-style:italic;">Keine Teile erfasst.</div>';
+        } else {
+            entry.parts.forEach((p, i) => {
+                const row = document.createElement('div');
+                row.className = 'detail-part-row';
+                row.innerHTML = `<span class="part-num">${i+1}</span><span>📦 ${p}</span>`;
+                container.appendChild(row);
+            });
+        }
+        document.getElementById('detail-modal').style.display = 'flex';
+    }
+
+    /* LAGERORT SCHNELLAUSWAHL */
+    function setLagerortPreset(btn, value) {
+        document.getElementById('aLagerort').value = value;
+        document.querySelectorAll('.lagerort-preset-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+    function clearPresetActive() {
+        document.querySelectorAll('.lagerort-preset-btn').forEach(b => b.classList.remove('active'));
+    }
+
+    /* ANKUNFT BESTÄTIGEN */
+    let ankunftId = null;
+
+    function openAnkunftModal(id) {
+        ankunftId = id;
+        const entry = history.find(h => h.id === id);
+        document.getElementById('ankunftTitle').innerText = `Eingang: ${entry.nr}`;
+        document.getElementById('ankunftSubtitle').innerText = entry.name + (entry.zielort ? ' → ' + entry.zielort : '');
+        document.getElementById('aLagerort').value = entry.zielort || '';
+        document.getElementById('aBemerkung').value = entry.bemerkung || '';
+        document.querySelectorAll('.lagerort-preset-btn').forEach(b => {
+            b.classList.toggle('active', b.textContent === (entry.lagerort || entry.zielort || ''));
+        });
+        document.getElementById('ankunft-modal').style.display = 'flex';
+    }
+
+    function confirmAnkunft() {
+        const lagerort  = document.getElementById('aLagerort').value.trim();
+        const bemerkung = document.getElementById('aBemerkung').value.trim();
+        if(!lagerort) { document.getElementById('aLagerort').focus(); return; }
+        const idx = history.findIndex(h => h.id === ankunftId);
+        history[idx].arrived   = true;
+        history[idx].lagerort  = lagerort;
+        history[idx].bemerkung = bemerkung;
+        history[idx].arrivedAt = new Date().toLocaleString('de-DE', {day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+        closeModals(); ankunftId = null;
+        updateUI();
+    }
+
+    /* C4 UMBENENNEN */
+    const savedC4Name = localStorage.getItem('log_c4_name');
+    if(savedC4Name) document.getElementById('c4-name').innerText = savedC4Name;
+
+    function renameC4() {
+        const current = document.getElementById('c4-name').innerText;
+        const newName = prompt('Container umbenennen:', current);
+        if(newName && newName.trim()) {
+            document.getElementById('c4-name').innerText = newName.trim();
+            localStorage.setItem('log_c4_name', newName.trim());
+        }
+    }
+
+    updateUI();
+
+    // PWA Service Worker registrieren
+    if('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js')
+            .then(() => console.log('Service Worker aktiv'))
+            .catch(err => console.log('SW Fehler:', err));
+    }
+</script>
+</body>
+</html>
